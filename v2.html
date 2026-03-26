@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>قريباً</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.4/gsap.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background-color: #0d1117;
+            color: #f0f6fc;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+        
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        .header {
+            background-color: rgba(22, 27, 34, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #30363d;
+            padding: 16px 0;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .nav {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .logo {
+            font-size: 20px;
+            font-weight: 600;
+            color: #f0f6fc;
+        }
+        
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 80px 32px;
+            text-align: center;
+            position: relative;
+            z-index: 5;
+        }
+        
+        .character-section .container {
+            padding: 0;
+        }
+        
+        .main-content {
+            background-color: rgba(22, 27, 34, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(48, 54, 61, 0.8);
+            border-radius: 12px;
+            padding: 48px 32px;
+            margin: 40px auto;
+            max-width: 800px;
+        }
+        
+        h1 {
+            font-size: 32px;
+            font-weight: 600;
+            color: #f0f6fc;
+            margin-bottom: 16px;
+            line-height: 1.25;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            background-color: #1f6feb;
+            color: #ffffff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            margin-top: 24px;
+        }
+        
+        .character-section {
+            padding: 80px 32px;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(to bottom, rgba(10, 10, 26, 0.9), rgba(26, 26, 46, 0.9));
+            backdrop-filter: blur(10px);
+            min-height: 700px;
+        }
+        
+        .character-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 50%, rgba(77, 121, 255, 0.1) 0%, rgba(10, 10, 26, 0) 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        .character-section h2 {
+            text-align: center;
+            font-size: 32px;
+            font-weight: 600;
+            margin-bottom: 48px;
+            color: #f0f6fc;
+            position: relative;
+            z-index: 5;
+        }
+        
+        .character-section h2:after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 3px;
+            background: linear-gradient(45deg, #1f6feb, #abeaf6);
+        }
+        
+        .character-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 32px;
+            position: relative;
+            z-index: 5;
+        }
+        
+        #character-canvas {
+            width: 100%;
+            max-width: 800px;
+            height: 500px;
+            background-color: rgba(17, 17, 17, 0.8);
+            border: 1px solid rgba(48, 54, 61, 0.8);
+            border-radius: 12px;
+            overflow: hidden;
+            backdrop-filter: blur(20px);
+        }
+        
+        .character-controls {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .control-button {
+            background: linear-gradient(45deg, #1f6feb, #abeaf6);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 500;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .control-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(31, 111, 235, 0.3);
+        }
+        
+        .control-button:active {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 10px rgba(31, 111, 235, 0.3);
+        }
+        
+        .footer {
+            border-top: 1px solid rgba(48, 54, 61, 0.8);
+            padding: 40px 0;
+            margin-top: 0;
+            text-align: center;
+            color: #7d8590;
+            font-size: 14px;
+            position: relative;
+            z-index: 5;
+            background-color: rgba(13, 17, 23, 0.9);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="three-canvas"></canvas>
+    
+    <header class="header">
+        <nav class="nav">
+            <div class="logo">الموقع</div>
+        </nav>
+    </header>
+    
+    <div class="container">
+        <div class="main-content">
+            <h1>الموقع على بعد خطوة واحدة من الإطلاق إلى أن يتم تحديد الاتفاقيات</h1>
+            <div class="status-badge">قريباً</div>
+        </div>
+    </div>
+    
+    <section class="character-section">
+        <div class="container">
+            <h2>شخصيات متحركة ثلاثية الأبعاد</h2>
+            <div class="character-container">
+                <div id="character-canvas"></div>
+                <div class="character-controls">
+                    <button id="walk-button" class="control-button">المشي</button>
+                    <button id="run-button" class="control-button">الجري</button>
+                    <button id="idle-button" class="control-button">الوقوف</button>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <footer class="footer">
+        <p>© 2024 جميع الحقوق محفوظة</p>
+    </footer>
+    
+    <script>
+        // إعداد Three.js
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('three-canvas'), alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0x000011, 1);
+        
+        // إضافة إضاءة
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+        
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        directionalLight.position.set(5, 5, 5);
+        scene.add(directionalLight);
+        
+        // إنشاء النجوم
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsCount = 1000;
+        const positions = new Float32Array(starsCount * 3);
+        
+        for (let i = 0; i < starsCount * 3; i++) {
+            positions[i] = (Math.random() - 0.5) * 200;
+        }
+        
+        starsGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const starsMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.1 });
+        const stars = new THREE.Points(starsGeometry, starsMaterial);
+        scene.add(stars);
+        
+        // إنشاء الكوكب بشكل Icosahedron
+        const planetGeometry = new THREE.IcosahedronGeometry(1.5, 2);
+        const planetMaterial = new THREE.MeshPhongMaterial({
+            color: 0x41a64e,
+            wireframe: true,
+            emissive: 0x41a64e,
+            emissiveIntensity: 0.2,
+            shininess: 100
+        });
+        const planet = new THREE.Mesh(planetGeometry, planetMaterial);
+        planet.position.set(0, 0, -8);
+        scene.add(planet);
+        
+        // إنشاء الحلقة
+        const ringGeometry = new THREE.TorusGeometry(2.2, 0.08, 16, 100);
+        const ringMaterial = new THREE.MeshPhongMaterial({
+            color: 0xabeaf6,
+            emissive: 0xabeaf6,
+            emissiveIntensity: 0.2,
+            shininess: 100,
+            transparent: true,
+            opacity: 0.7
+        });
+        const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+        ring.position.set(0, 0, -8);
+        ring.rotation.x = Math.PI / 2;
+        scene.add(ring);
+        
+        // إضافة جسيمات متحركة
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 200;
+        const posArray = new Float32Array(particlesCount * 3);
+        
+        for (let i = 0; i < particlesCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 10;
+        }
+        
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const particlesMaterial = new THREE.PointsMaterial({
+            size: 0.02,
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.8
+        });
+        
+        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particlesMesh);
+        
+        camera.position.z = 5;
+        
+        // حلقة الرسم
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            stars.rotation.y += 0.0005;
+            planet.rotation.x += 0.005;
+            planet.rotation.y += 0.005;
+            ring.rotation.z += 0.01;
+            particlesMesh.rotation.y += 0.002;
+            
+            renderer.render(scene, camera);
+        }
+        
+        // إضافة تأثير النبض
+        function pulse() {
+            gsap.to(planet.scale, {
+                x: 1.1,
+                y: 1.1,
+                z: 1.1,
+                duration: 1,
+                ease: "power2.inOut",
+                onComplete: () => {
+                    gsap.to(planet.scale, {
+                        x: 1,
+                        y: 1,
+                        z: 1,
+                        duration: 1,
+                        ease: "power2.inOut",
+                        onComplete: pulse
+                    });
+                }
+            });
+        }
+        
+        pulse();
+        animate();
+        
+        // تحديث الحجم عند تغيير النافذة
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        // إعداد مشهد الشخصيات
+        const characterScene = new THREE.Scene();
+        characterScene.background = new THREE.Color(0x111111);
+        
+        const characterCamera = new THREE.PerspectiveCamera(45, 800 / 500, 0.1, 1000);
+        characterCamera.position.set(0, 1.5, 5);
+        characterCamera.lookAt(0, 1, 0);
+        
+        const characterRenderer = new THREE.WebGLRenderer({ antialias: true });
+        characterRenderer.setSize(800, 500);
+        characterRenderer.shadowMap.enabled = true;
+        document.getElementById('character-canvas').appendChild(characterRenderer.domElement);
+        
+        // إضافة إضاءة
+        const characterAmbientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        characterScene.add(characterAmbientLight);
+        
+        const characterDirectionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        characterDirectionalLight.position.set(5, 5, 5);
+        characterDirectionalLight.castShadow = true;
+        characterScene.add(characterDirectionalLight);
+        
+        // إضافة أرضية
+        const floorGeometry = new THREE.PlaneGeometry(10, 10);
+        const floorMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0x333333,
+            roughness: 0.8,
+            metalness: 0.2
+        });
+        const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        characterScene.add(floor);
+        
+        // متغيرات للنموذج والحركة
+        let mixer;
+        let model;
+        let animations = {};
+        let currentAction = 'idle';
+        
+        // تحميل النموذج
+        const loader = new THREE.GLTFLoader();
+        
+        loader.load('https://threejs.org/examples/models/gltf/Soldier.glb', function(gltf) {
+            model = gltf.scene;
+            model.traverse(function(object) {
+                if (object.isMesh) {
+                    object.castShadow = true;
+                }
+            });
+            
+            model.scale.set(1, 1, 1);
+            characterScene.add(model);
+            
+            // إعداد الحركات
+            mixer = new THREE.AnimationMixer(model);
+            
+            gltf.animations.forEach((clip) => {
+                const name = clip.name.toLowerCase();
+                animations[name] = mixer.clipAction(clip);
+                animations[name].clampWhenFinished = true;
+                animations[name].setLoop(THREE.LoopRepeat);
+            });
+            
+            playAnimation('idle');
+        }, undefined, function(error) {
+            console.error('حدث خطأ أثناء تحميل النموذج:', error);
+        });
+        
+        // دالة لتشغيل الحركات
+        function playAnimation(name) {
+            const previousAction = currentAction;
+            currentAction = name;
+            
+            if (previousAction !== currentAction && animations[previousAction]) {
+                animations[previousAction].fadeOut(0.5);
+            }
+            
+            if (animations[currentAction]) {
+                animations[currentAction]
+                    .reset()
+                    .setEffectiveTimeScale(1)
+                    .setEffectiveWeight(1)
+                    .fadeIn(0.5)
+                    .play();
+            }
+        }
+        
+        // أحداث الأزرار
+        document.getElementById('walk-button').addEventListener('click', () => {
+            playAnimation('walk');
+        });
+        
+        document.getElementById('run-button').addEventListener('click', () => {
+            playAnimation('run');
+        });
+        
+        document.getElementById('idle-button').addEventListener('click', () => {
+            playAnimation('idle');
+        });
+        
+        // حلقة الرسم للشخصية
+        const clock = new THREE.Clock();
+        
+        function animateCharacter() {
+            requestAnimationFrame(animateCharacter);
+            
+            const delta = clock.getDelta();
+            
+            if (mixer) {
+                mixer.update(delta);
+            }
+            
+            characterRenderer.render(characterScene, characterCamera);
+        }
+        
+        animateCharacter();
+    </script>
+</body>
+</html>
